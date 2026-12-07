@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Demo: KI-Assistent für Belal Bau – Botkraft</title>
+  <style>
+    html, body { margin: 0; height: 100%; background: #0f2236; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+    .bar { position: fixed; top: 0; left: 0; right: 0; z-index: 10; display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
+      padding: 8px 14px; background: #06080b; color: #e9eff4; font-size: 14px; border-bottom: 1px solid rgba(255,255,255,.1); }
+    .bar b { background: linear-gradient(120deg,#4ade80,#2dd4bf,#38bdf8); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .bar button { border: 0; border-radius: 999px; padding: 6px 14px; font-weight: 700; cursor: pointer; background: #2dd4bf; color: #04110e; }
+    iframe { position: fixed; top: 38px; left: 0; width: 100%; height: calc(100% - 38px); border: 0; background: #fff; }
+    @media (max-width: 600px) { .bar { font-size: 12px; } iframe { top: 64px; height: calc(100% - 64px); } }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <span><b>Botkraft-Demo:</b> So sähe der KI-Assistent auf belal-bau.de aus (unten links). Unverbindlicher Entwurf, nicht von Belal Bau betrieben.</span>
+    <button type="button" onclick="window.Botkraft && window.Botkraft.open()">Assistent testen</button>
+  </div>
+  <iframe src="https://belal-bau.de/" title="belal-bau.de (Originalseite)" loading="eager"></iframe>
+  <script src="/chatbot.js" data-bot="belal-bau" defer></script>
+</body>
+</html>
