@@ -15,8 +15,11 @@
  */
 (() => {
   'use strict';
-  const SCRIPT = document.currentScript;
-  const DATA_BOT = SCRIPT && SCRIPT.dataset ? SCRIPT.dataset.bot : null;
+  // Auch wenn das Skript nachgeladen wird (z. B. Next.js <Script>), das eigene <script>-Tag finden.
+  const SCRIPT = document.currentScript || document.querySelector('script[src*="chatbot.js"][data-bot]');
+  if (window.__botkraftLoaded) return; // nicht doppelt starten
+  window.__botkraftLoaded = true;
+  const DATA_BOT = (SCRIPT && SCRIPT.dataset && SCRIPT.dataset.bot) || (window.BOTKRAFT_CONFIG && window.BOTKRAFT_CONFIG.bot) || null;
   const DATA_API = ((SCRIPT && SCRIPT.dataset && SCRIPT.dataset.api) || 'https://tamim-chatbot-proxy-1.onrender.com').replace(/\/$/, '');
   const DATA_POSITION = SCRIPT && SCRIPT.dataset ? SCRIPT.dataset.position : null;
 
