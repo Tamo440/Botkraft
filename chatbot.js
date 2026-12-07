@@ -1,6 +1,9 @@
 /*!
  * Botkraft Chatbot v2
- * Ein Script, das auf jeder Website laeuft: <script src="chatbot.js" defer></script>
+ * Einbau beim Kunden (eine Zeile, Wissen liegt sicher auf dem Server):
+ *   <script src="https://botkraft24.de/chatbot.js" data-bot="kunden-id" defer></script>
+ *
+ * Demo-Modus ohne Bot-ID: <script src="chatbot.js" defer></script>
  *
  * Anpassen pro Kunde (vor dem Script einbinden):
  *   <script>window.BOTKRAFT_CONFIG = { title: 'Salon Lina', startPersona: 'friseur' };</script>
@@ -12,7 +15,11 @@
  */
 (() => {
   'use strict';
+  const SCRIPT = document.currentScript;
+  const DATA_BOT = SCRIPT && SCRIPT.dataset ? SCRIPT.dataset.bot : null;
+  const DATA_API = ((SCRIPT && SCRIPT.dataset && SCRIPT.dataset.api) || 'https://tamim-chatbot-proxy-1.onrender.com').replace(/\/$/, '');
 
+  function boot(userConfig) {
   // ---------------------------------------------------------------------------
   // 1. Konfiguration
   // ---------------------------------------------------------------------------
@@ -42,7 +49,6 @@
     }
   };
 
-  const userConfig = window.BOTKRAFT_CONFIG || {};
   const CONFIG = {
     ...DEFAULTS,
     ...userConfig,
@@ -551,13 +557,11 @@ ${RULES}`
     const timeout = setTimeout(() => controller.abort(), CONFIG.timeoutMs);
 
     const persona = PERSONAS[state.persona];
-    const payload = {
-      messages: [
-        { role: 'system', content: persona.prompt.trim() },
-        ...state.history.slice(-CONFIG.maxHistory).map(({ role, content: msg }) => ({ role, content: msg }))
-      ],
-      persona: state.persona
-    };
+    const recent = state.history.slice(-CONFIG.maxHistory).map(({ role, content: msg }) => ({ role, content: msg }));
+    // Mit Bot-ID liegt das Wissen sicher auf dem Server; sonst (Demo-Modus) schicken wir die Anweisungen mit.
+    const payload = CONFIG.botId
+      ? { bot: CONFIG.botId, messages: recent }
+      : { messages: [{ role: 'system', content: persona.prompt.trim() }, ...recent], persona: state.persona };
 
     try {
       const res = await fetch(CONFIG.proxyUrl, {
@@ -651,8 +655,41 @@ ${RULES}`
   window.Botkraft = { open, close, reset, demos: DEMO_KEYS.slice() };
   // Kompatibilitaet mit altem Code: toggleChatbot(true/false)
   window.toggleChatbot = force => ((force === undefined ? !isOpen() : force) ? open() : close());
-})();
   }
-});
 
-window.toggleChatbot = toggleChatbot;
+  // ---------------------------------------------------------------------------
+  // Start: mit data-bot="kunden-id" laedt der Bot seine Einstellungen vom Server
+  // ---------------------------------------------------------------------------
+  if (DATA_BOT) {
+    fetch(`${DATA_API}/bots/${encodeURIComponent(DATA_BOT)}`)
+      .then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+      .then(pub => {
+        const sub = pub.subtitle || 'Antwortet sofort – rund um die Uhr';
+        boot({
+          botId: DATA_BOT,
+          proxyUrl: `${DATA_API}/chat`,
+          wakeUrl: `${DATA_API}/`,
+          title: pub.title || 'Assistent',
+          subtitle: sub,
+          launcherText: pub.launcherText || 'Fragen? Wir antworten sofort.',
+          whatsapp: pub.whatsapp || '',
+          colors: pub.colors || {},
+          hideCta: true,
+          startPersona: 'kunde',
+          storageKey: `bk_${DATA_BOT}`,
+          personas: {
+            kunde: {
+              label: pub.title || 'Assistent',
+              sub,
+              greeting: pub.greeting || 'Hallo! Wie kann ich helfen?',
+              quickReplies: Array.isArray(pub.quickReplies) ? pub.quickReplies : [],
+              prompt: ''
+            }
+          }
+        });
+      })
+      .catch(err => console.warn('[Botkraft] Bot konnte nicht geladen werden:', err));
+  } else {
+    boot(window.BOTKRAFT_CONFIG || {});
+  }
+})();
