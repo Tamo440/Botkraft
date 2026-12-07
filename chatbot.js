@@ -18,6 +18,7 @@
   const SCRIPT = document.currentScript;
   const DATA_BOT = SCRIPT && SCRIPT.dataset ? SCRIPT.dataset.bot : null;
   const DATA_API = ((SCRIPT && SCRIPT.dataset && SCRIPT.dataset.api) || 'https://tamim-chatbot-proxy-1.onrender.com').replace(/\/$/, '');
+  const DATA_POSITION = SCRIPT && SCRIPT.dataset ? SCRIPT.dataset.position : null;
 
   function boot(userConfig) {
   // ---------------------------------------------------------------------------
@@ -284,6 +285,11 @@ ${RULES}`
 .bk-send svg { width: 18px; height: 18px; }
 .bk-note { font-size: 11px; color: ${c.muted}; text-align: center; padding: 0 14px 10px; background: #fff; }
 
+.bk-root.bk-left .bk-launcher { right: auto; left: 20px; flex-direction: row-reverse; }
+.bk-root.bk-left .bk-panel { right: auto; left: 20px; }
+.bk-root.bk-left .bk-launcher[aria-expanded="true"] .bk-teaser { transform: translateX(-8px); }
+@media (max-width: 520px) { .bk-root.bk-left .bk-panel { left: 0; } .bk-root.bk-left .bk-launcher { left: 16px; } }
+
 @keyframes bk-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes bk-bounce { 0%, 80%, 100% { transform: scale(.4); opacity: .5; } 40% { transform: scale(1); opacity: 1; } }
 
@@ -372,7 +378,7 @@ ${RULES}`
   style.textContent = css;
   document.head.appendChild(style);
 
-  const root = el('div', 'bk-root');
+  const root = el('div', 'bk-root' + (CONFIG.position === 'left' ? ' bk-left' : ''));
 
   const launcher = el('button', 'bk-launcher');
   launcher.type = 'button';
@@ -675,6 +681,7 @@ ${RULES}`
           whatsapp: pub.whatsapp || '',
           colors: pub.colors || {},
           hideCta: true,
+          position: DATA_POSITION || pub.position || 'right',
           startPersona: 'kunde',
           storageKey: `bk_${DATA_BOT}`,
           personas: {
