@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Demo: KI-Assistent für CARTRUST24 – Botkraft</title>
+  <style>
+    body { margin: 0; min-height: 100vh; background: #f3f0e8; color: #111; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; }
+    .box { max-width: 620px; }
+    .tag { display: inline-block; font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: #3a56f5; font-weight: 700; margin-bottom: 14px; }
+    h1 { font-size: clamp(2rem, 6vw, 3.2rem); line-height: 1.05; margin: 0 0 18px; letter-spacing: -.03em; }
+    p { font-size: 1.1rem; line-height: 1.6; color: #333; margin: 0 0 16px; }
+    ul { padding-left: 20px; line-height: 1.8; color: #333; }
+    .btn { display: inline-flex; gap: 8px; align-items: center; margin-top: 10px; padding: 14px 22px; border-radius: 999px; background: #111; color: #fff; font-weight: 700; border: 0; cursor: pointer; font-size: 1rem; }
+    .note { margin-top: 28px; font-size: .85rem; color: #777; border-top: 1px solid #ddd; padding-top: 14px; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <span class="tag">Entwurf von Botkraft</span>
+    <h1>So könnte Ihr KI-Assistent aussehen.</h1>
+    <p>Diesen Assistenten haben wir als unverbindliche Demo für <strong>CARTRUST24</strong> vorbereitet. Er kennt Ihre Leistungen, Preise, Ihr Einsatzgebiet und Ihren Ablauf – und beantwortet Fragen von Unfallgeschädigten rund um die Uhr.</p>
+    <ul>
+      <li>Fragen Sie ihn z. B.: „Wer zahlt das Gutachten?“ oder „Kommt ihr auch nach Norderstedt?“</li>
+      <li>Bitten Sie um einen Termin: Er fragt die wichtigen Infos ab und fasst sie für Ihr Team zusammen.</li>
+    </ul>
+    <button class="btn" type="button" onclick="window.Botkraft && window.Botkraft.open()">Assistent testen →</button>
+    <p class="note">Unverbindlicher Entwurf von Botkraft (botkraft24.de). Diese Seite wird nicht von CARTRUST24 betrieben. In der Demo werden keine Anfragen an CARTRUST24 weitergeleitet.</p>
+  </div>
+  <script src="/chatbot.js" data-bot="cartrust24" defer></script>
+</body>
+</html>
