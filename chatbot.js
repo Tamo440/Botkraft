@@ -224,8 +224,11 @@ ${RULES}`
 .bk-root { font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: ${c.ink}; }
 .bk-root button { font: inherit; cursor: pointer; }
 
-.bk-launcher { position: fixed; right: 20px; bottom: 20px; z-index: 2147483000; display: flex; align-items: center; gap: 12px; background: none; border: 0; padding: 0; }
-.bk-teaser { background: #fff; color: ${c.ink}; padding: 10px 14px; border-radius: 14px; box-shadow: 0 10px 30px rgba(15,23,42,.18); font-size: 14px; font-weight: 600; max-width: 220px; line-height: 1.35; transition: opacity .25s, transform .25s; }
+.bk-launcher { position: fixed; right: 20px; bottom: 20px; z-index: 9000; display: flex; align-items: center; gap: 12px; background: none; border: 0; padding: 0; }
+.bk-teaser { pointer-events: none; background: #fff; color: ${c.ink}; padding: 10px 14px; border-radius: 14px; box-shadow: 0 10px 30px rgba(15,23,42,.18); font-size: 14px; font-weight: 600; max-width: 220px; line-height: 1.35; transition: opacity .25s, transform .25s; }
+.bk-root.bk-wait .bk-launcher { opacity: 0; pointer-events: none; transform: scale(.8); }
+.bk-launcher { transition: opacity .3s, transform .3s; }
+.bk-root.bk-teaser-off .bk-teaser { opacity: 0; transform: translateY(6px); }
 .bk-launcher[aria-expanded="true"] .bk-teaser { opacity: 0; transform: translateX(8px); pointer-events: none; }
 .bk-fab { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, ${c.primary}, ${c.accent}); box-shadow: 0 14px 32px rgba(79,70,229,.35); position: relative; transition: transform .2s; flex-shrink: 0; }
 .bk-launcher:hover .bk-fab, .bk-launcher:focus-visible .bk-fab { transform: translateY(-3px); }
@@ -237,7 +240,7 @@ ${RULES}`
 .bk-launcher[aria-expanded="true"] .bk-ico-close { display: block; }
 .bk-dot { position: absolute; top: 3px; right: 3px; width: 13px; height: 13px; border-radius: 50%; background: #22c55e; border: 2px solid #fff; }
 
-.bk-panel { position: fixed; right: 20px; bottom: 92px; z-index: 2147483000; width: min(380px, calc(100vw - 32px)); height: min(620px, calc(100vh - 120px)); background: #fff; border-radius: 20px; box-shadow: 0 24px 60px rgba(15,23,42,.25); display: flex; flex-direction: column; overflow: hidden; opacity: 0; transform: translateY(12px) scale(.98); pointer-events: none; transition: opacity .22s ease, transform .22s ease; }
+.bk-panel { position: fixed; right: 20px; bottom: 92px; z-index: 9000; width: min(380px, calc(100vw - 32px)); height: min(620px, calc(100vh - 120px)); background: #fff; border-radius: 20px; box-shadow: 0 24px 60px rgba(15,23,42,.25); display: flex; flex-direction: column; overflow: hidden; opacity: 0; transform: translateY(12px) scale(.98); pointer-events: none; transition: opacity .22s ease, transform .22s ease; }
 .bk-panel.bk-open { opacity: 1; transform: none; pointer-events: auto; }
 
 .bk-header { background: linear-gradient(135deg, ${c.primaryDark}, ${c.primary}); color: #fff; padding: 14px 14px 14px 16px; display: flex; align-items: center; gap: 12px; }
@@ -443,6 +446,26 @@ ${RULES}`
   panel.append(header, demoBar, list, cta, form, note);
   root.append(panel, launcher);
   document.body.appendChild(root);
+  // Solange ein Cookie-Hinweis sichtbar ist, Chat-Knopf ausblenden, damit man ihn wegklicken kann
+  const consentVisible = () => [...document.querySelectorAll('#usercentrics-root, #CybotCookiebotDialog, #onetrust-banner-sdk, #cmplz-cookiebanner-container, .cky-consent-container, [id*="cookie" i], [class*="cookie" i], [id*="consent" i], [class*="consent" i]')]
+    .some(e => {
+      if (e.closest('.bk-root')) return false;
+      const st = getComputedStyle(e);
+      if (st.display === 'none' || st.visibility === 'hidden' || Number(st.opacity) === 0) return false;
+      const r = e.getBoundingClientRect();
+      if (r.width < 150 || r.height < 40 || r.bottom <= 0 || r.top >= innerHeight) return false;
+      for (let n = e; n && n !== document.body; n = n.parentElement) { const p = getComputedStyle(n).position; if (p === 'fixed' || p === 'sticky') return true; }
+      return false;
+    });
+  const checkConsent = () => { const v = consentVisible(); root.classList.toggle('bk-wait', v); return v; };
+  if (checkConsent()) {
+    const iv = setInterval(() => { if (!checkConsent()) clearInterval(iv); }, 700);
+    setTimeout(() => { clearInterval(iv); root.classList.remove('bk-wait'); }, 120000);
+  } else {
+    setTimeout(() => { if (checkConsent()) { const iv = setInterval(() => { if (!checkConsent()) clearInterval(iv); }, 700); setTimeout(() => { clearInterval(iv); root.classList.remove('bk-wait'); }, 120000); } }, 1500);
+  }
+  // Sprechblase nach 8 Sekunden ausblenden, damit sie nichts (z. B. Cookie-Hinweise) verdeckt
+  setTimeout(() => root.classList.add('bk-teaser-off'), 8000);
 
   // ---------------------------------------------------------------------------
   // 7. Darstellung
