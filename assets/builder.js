@@ -3,9 +3,10 @@
   'use strict';
 
   // --------------------------------------------------------------- Einstellungen
-  const PROXY_URL = 'https://tamim-chatbot-proxy-1.onrender.com/chat';
-  const FORM_URL = 'https://formspree.io/f/xpwradny';
-  const AI_WAIT_MS = 8000;           // so lange warten wir auf die KI, sonst antwortet die Vorschau selbst
+  const API_BASE = (window.BOTKRAFT_API || 'https://tamim-chatbot-proxy-1.onrender.com').replace(/\/$/, '');
+  const PROXY_URL = API_BASE + '/chat';
+  const FALLBACK_FORM = 'https://formspree.io/f/xpwradny';
+  const AI_WAIT_MS = 15000;           // so lange warten wir auf die KI, sonst antwortet die Vorschau selbst
   const STORE_KEY = 'botkraft_builder_v1';
 
   const COLORS = { teal: '#2dd4bf', green: '#4ade80', blue: '#38bdf8', violet: '#a78bfa', orange: '#fb923c', rose: '#fb7185' };
@@ -45,12 +46,18 @@
   ];
 
   const STEPS = ['branche', 'betrieb', 'leistungen', 'funktionen', 'stil', 'fertig'];
+  const PLANS = [
+    { key: 'monat', title: 'Monatlich', price: '39 € / Monat', note: 'monatlich kündbar', badge: 'Beliebt' },
+    { key: 'jahr', title: 'Jährlich', price: '349 € / Jahr', note: '≈ 29 € im Monat · 2 Monate gratis' },
+    { key: 'einmal', title: 'Einmalig', price: '299 €', note: 'inkl. 12 Monate Betrieb, danach 9 € / Monat' }
+  ];
 
   // --------------------------------------------------------------- Zustand
   const fresh = () => ({
     step: 0, branche: null, name: '', ort: '', zeiten: '', telefon: '', services: [],
     features: { fragen: true, termine: true, rueckruf: false, link: false, sprachen: false }, buchungslink: '',
-    farbe: 'teal', du: true, botname: '', begruessung: '', begruessungEdited: false
+    farbe: 'teal', du: true, botname: '', begruessung: '', begruessungEdited: false,
+    extra: '', website: '', imported: 0, plan: 'monat'
   });
   let S = fresh();
   try { const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); if (saved && typeof saved === 'object') S = Object.assign(fresh(), saved); } catch (e) {}
@@ -77,13 +84,22 @@
     let html = '';
 
     if (key === 'branche') {
-      html = `<h3>Was für einen Betrieb hast du?</h3><p class="sub">Wir laden passende Vorlagen – du kannst danach alles anpassen.</p>
+      html = `<div class="import-box">
+          <h3>Schnellstart: Bot lernt von deiner Website</h3>
+          <p class="sub">Gib deine Website ein – dein Bot liest Leistungen, Preise, Zeiten und häufige Fragen automatisch ein. Danach prüfst du nur noch.</p>
+          <form class="import-row" id="importForm" novalidate>
+            <input id="importUrl" value="${esc(S.website)}" placeholder="dein-betrieb.de" inputmode="url" autocomplete="url" aria-label="Adresse deiner Website">
+            <button class="btn btn-primary" type="submit">Website einlesen ${icon('i-arrow')}</button>
+          </form>
+          <p class="form-status" id="importStatus" role="status"></p>
+        </div>
+        <div class="or-line"><span>oder Branche wählen und selbst ausfüllen</span></div>
         <div class="choice-grid">${Object.entries(TEMPLATES).map(([k, t]) => `
           <button type="button" class="choice${S.branche === k ? ' on' : ''}" data-branche="${k}">
             <span class="ci">${icon(t.icon)}</span><strong>${t.label}</strong><small>${t.hint}</small></button>`).join('')}</div>`;
     }
     if (key === 'betrieb') {
-      html = `<h3>Erzähl uns von deinem Betrieb.</h3><p class="sub">Diese Infos nutzt dein Bot, um Kunden zu antworten.</p>
+      html = `${S.imported ? `<p class="import-ok">✓ ${S.imported} ${S.imported === 1 ? 'Seite' : 'Seiten'} deiner Website gelesen. Prüf kurz, ob alles stimmt.</p>` : ''}<h3>Erzähl uns von deinem Betrieb.</h3><p class="sub">Diese Infos nutzt dein Bot, um Kunden zu antworten.</p>
         <div class="fields">
           <div class="field"><label for="f-name">Name deines Betriebs</label><input id="f-name" data-k="name" value="${esc(S.name)}" placeholder="z. B. Salon Lina"></div>
           <div class="field"><label for="f-ort">Adresse oder Stadtteil</label><input id="f-ort" data-k="ort" value="${esc(S.ort)}" placeholder="z. B. Osterstraße 12, Hamburg"></div>
@@ -99,7 +115,10 @@
           <div class="svc"><input data-svc="${i}" data-part="0" value="${esc(sv[0])}" placeholder="Leistung" aria-label="Leistung ${i + 1}">
           <input data-svc="${i}" data-part="1" value="${esc(sv[1])}" placeholder="Preis" aria-label="Preis ${i + 1}">
           <button type="button" data-del="${i}" aria-label="Leistung entfernen">×</button></div>`).join('')}</div>
-        <button type="button" class="add" id="addSvc">+ Leistung hinzufügen</button>`;
+        <button type="button" class="add" id="addSvc">+ Leistung hinzufügen</button>
+        <div class="field" style="margin-top:26px"><label for="f-extra">Wissen für deinen Bot <span>(Ablauf, Einsatzgebiet, häufige Fragen, Parken, Zahlungsarten …)</span></label>
+          <textarea id="f-extra" data-k="extra" rows="8" placeholder="z. B. Termine meist innerhalb von 2 Tagen. Parkplätze im Hof. Kartenzahlung möglich. Wir kommen im Umkreis von 30 km auch zu dir.">${esc(S.extra)}</textarea>
+          <small class="muted">Je mehr hier steht, desto besser antwortet dein Bot. Was hier nicht steht, erfindet er nicht.</small></div>`;
     }
     if (key === 'funktionen') {
       html = `<h3>Was soll dein Bot können?</h3><p class="sub">Schalte ein, was für deinen Betrieb Sinn ergibt.</p>
@@ -124,20 +143,27 @@
         <h3>Dein Bot ist fertig!</h3><p class="sub">Probier ihn rechts aus: Frag nach Preisen, Öffnungszeiten oder einem Termin.</p>
         <button type="button" class="btn btn-ghost jump" id="jumpPreview">Bot jetzt testen ↓</button>
         <div class="summary"><span>${esc(bizName())}</span><span>${n} Leistungen</span><span>${on} Funktionen</span><span>${S.du ? 'Du' : 'Sie'}-Ansprache</span></div>
-        <form class="activate" id="activateForm">
-          <h4>Diesen Bot für meinen Betrieb aktivieren <span class="deal">−50 % Pilot</span></h4>
-          <p>Wir bekommen deine Angaben aus dem Baukasten, melden uns innerhalb eines Werktags und machen den Bot mit dir startklar. Unverbindlich.</p>
+        <form class="activate" id="activateForm" novalidate>
+          <h4>Auf meiner Website hinzufügen</h4>
+          <p>Wähl ein Paket. Nach der Bezahlung bekommst du sofort deinen Code, eine Anleitung zum Einbauen und Zugang zu deinem Kundenbereich.</p>
+          <div class="plans">${PLANS.map(p => `
+            <label class="plan-opt${S.plan === p.key ? ' on' : ''}"><input type="radio" name="plan" value="${p.key}" ${S.plan === p.key ? 'checked' : ''}>
+              ${p.badge ? `<span class="plan-badge">${p.badge}</span>` : ''}<strong>${p.title}</strong><b>${p.price}</b><small>${p.note}</small></label>`).join('')}</div>
           <div class="fields">
-            <div class="two">
-              <div class="field"><label for="a-name">Dein Name</label><input id="a-name" name="name" required autocomplete="name"></div>
-              <div class="field"><label for="a-tel">Telefon <span>(optional)</span></label><input id="a-tel" name="telefon" autocomplete="tel" inputmode="tel"></div>
-            </div>
-            <div class="field"><label for="a-mail">E-Mail</label><input id="a-mail" name="email" type="email" required autocomplete="email"></div>
-            <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
-            <button class="btn btn-primary" type="submit">Bot aktivieren ${icon('i-arrow')}</button>
+            <div class="field"><label for="a-mail">Deine E-Mail <span>(hierhin gehen auch die Kundenanfragen)</span></label><input id="a-mail" name="email" type="email" required autocomplete="email" placeholder="du@dein-betrieb.de"></div>
+            <div class="field"><label for="a-web">Deine Website <span>(nur dort läuft dein Bot)</span></label><input id="a-web" name="website" required autocomplete="url" inputmode="url" placeholder="dein-betrieb.de" value="${esc(S.website)}"></div>
+            <input type="text" name="website2" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <label class="consent"><input type="checkbox" name="agb" required> <span>Ich bestelle als Unternehmer und stimme den <a href="/agb/" target="_blank">Nutzungsbedingungen</a> inkl. Auftragsverarbeitung zu. Die <a href="/datenschutz/" target="_blank">Datenschutzhinweise</a> habe ich gelesen.</span></label>
+            <button class="btn btn-primary" type="submit" id="buyBtn">Weiter zur Bezahlung ${icon('i-arrow')}</button>
+            <p class="pay-note">Sichere Bezahlung über Stripe · Karte, PayPal, SEPA · Rechnung automatisch per E-Mail</p>
           </div>
           <p class="form-status" id="formStatus" role="status"></p>
-        </form>`;
+          <p class="help-alt">Lieber alles einrichten lassen? <a href="/kontakt/">Rundum-Service anfragen</a></p>
+        </form>
+        <div class="activate sent" id="sentBox" hidden>
+          <h4>Danke! Wir melden uns 🙌</h4>
+          <p>Deine Bestellung für <strong id="sentMail"></strong> ist bei uns. Der Online-Kauf ist gerade noch im Aufbau – wir schicken dir innerhalb eines Werktags den Link zur Bezahlung und schalten deinen Bot direkt danach frei.</p>
+        </div>`;
     }
 
     stepHost.innerHTML = `<div class="step${dir}">${html}</div>`;
@@ -147,9 +173,14 @@
     nextBtn.style.display = key === 'fertig' ? 'none' : '';
     nextBtn.innerHTML = (key === 'stil' ? 'Bot erstellen ' : 'Weiter ') + icon('i-arrow');
     nextBtn.disabled = key === 'branche' && !S.branche;
+    if (key === 'branche') $('#importForm').addEventListener('submit', runImport);
     if (key === 'fertig') {
       const form = $('#activateForm');
       form.addEventListener('submit', submitActivation);
+      form.querySelectorAll('input[name=plan]').forEach(r => r.addEventListener('change', () => {
+        S.plan = r.value; save(); form.querySelectorAll('.plan-opt').forEach(l => l.classList.toggle('on', l.querySelector('input').checked));
+      }));
+      if (abgebrochen) { const st = $('#formStatus'); st.textContent = 'Die Bezahlung wurde abgebrochen. Du kannst es jederzeit noch einmal versuchen.'; st.className = 'form-status err'; }
       $('#jumpPreview').addEventListener('click', () => { document.querySelector('.preview').scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(() => pvInput.focus({ preventScroll: true }), 600); });
     }
   }
@@ -299,7 +330,7 @@ Dies ist eine Vorschau: Frage nie nach echten Kontaktdaten. Wenn ein Termin vere
     try {
       const res = await fetch(PROXY_URL, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
-        body: JSON.stringify({ messages: [{ role: 'system', content: systemPrompt() }, ...chat.slice(-10)] })
+        body: JSON.stringify({ draft: draftConfig(), messages: chat.slice(-12) })
       });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
@@ -330,34 +361,83 @@ Dies ist eine Vorschau: Frage nie nach echten Kontaktdaten. Wenn ein Termin vere
   }
 
   // --------------------------------------------------------------- Aktivierung
+  function draftConfig() {
+    return {
+      branche: S.branche, name: S.name, ort: S.ort, zeiten: S.zeiten, telefon: S.telefon, services: S.services,
+      features: S.features, buchungslink: S.buchungslink, farbe: S.farbe, du: S.du, botname: S.botname,
+      begruessung: S.begruessungEdited ? S.begruessung : '', extra: S.extra
+    };
+  }
+
+  // --------------------------------------------------------------- Website einlesen
+  async function runImport(e) {
+    e.preventDefault();
+    const url = $('#importUrl').value.trim(), st = $('#importStatus'), btn = e.target.querySelector('button');
+    if (!url) { st.textContent = 'Bitte gib die Adresse deiner Website ein.'; st.className = 'form-status err'; return; }
+    btn.disabled = true; const label = btn.innerHTML; btn.textContent = 'Liest deine Website …';
+    st.textContent = 'Das dauert meist 20–40 Sekunden. Dein Bot liest gerade deine Seiten.'; st.className = 'form-status ok';
+    try {
+      const ctrl = new AbortController(); const timer = setTimeout(() => ctrl.abort(), 120000);
+      const res = await fetch(API_BASE + '/import', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }), signal: ctrl.signal });
+      clearTimeout(timer);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || 'Das Einlesen hat nicht geklappt.');
+      const c = data.config;
+      const tpl = TEMPLATES[c.branche] ? c.branche : 'andere';
+      S.branche = tpl; S.name = c.name || S.name; S.ort = c.ort; S.zeiten = c.zeiten; S.telefon = c.telefon;
+      S.services = c.services.length ? c.services : S.services; S.extra = c.extra; S.du = c.du;
+      if (c.begruessung) { S.begruessung = c.begruessung; S.begruessungEdited = true; } else S.begruessungEdited = false;
+      S.website = url; S.imported = data.pages || 1; S.step = 1;
+      resetChat(); save(); renderStep(); renderPreview();
+    } catch (ex) {
+      st.textContent = ex.name === 'AbortError' ? 'Das hat zu lange gedauert. Versuch es noch einmal oder wähl unten deine Branche.' : (ex.name === 'TypeError' ? 'Der Server wacht gerade auf. Bitte in 30 Sekunden noch einmal klicken.' : ex.message);
+      st.className = 'form-status err';
+    } finally { btn.disabled = false; btn.innerHTML = label; }
+  }
+
+  // --------------------------------------------------------------- Kaufen
   async function submitActivation(e) {
     e.preventDefault();
     const form = e.target, btn = form.querySelector('button[type="submit"]'), status = $('#formStatus');
     const fd = new FormData(form);
-    fd.append('betrieb', bizName());
-    fd.append('branche', TEMPLATES[S.branche] ? TEMPLATES[S.branche].label : '-');
-    fd.append('adresse', S.ort); fd.append('oeffnungszeiten', S.zeiten); fd.append('telefon_betrieb', S.telefon);
-    fd.append('leistungen', S.services.filter(s => s[0].trim()).map(s => `${s[0]}: ${s[1]}`).join('\n'));
-    fd.append('funktionen', FEATURES.filter(f => S.features[f.key]).map(f => f.title).join(', ') + (S.buchungslink ? ` (Link: ${S.buchungslink})` : ''));
-    fd.append('stil', `Farbe ${S.farbe}, ${S.du ? 'Du' : 'Sie'}, Botname: ${S.botname || '-'}, Begrüßung: ${greeting()}`);
-    fd.append('_subject', `Neuer Bot aus dem Baukasten: ${bizName()}`);
-    btn.disabled = true; btn.firstChild.textContent = 'Wird gesendet … ';
+    const email = String(fd.get('email') || '').trim(), website = String(fd.get('website') || '').trim();
+    const plan = String(fd.get('plan') || S.plan);
     status.className = 'form-status';
+    const err = msg => { status.textContent = msg; status.className = 'form-status err'; };
+    if (!/^\S+@\S+\.\S+$/.test(email)) return err('Bitte gib eine gültige E-Mail-Adresse ein.');
+    if (!website) return err('Bitte gib die Adresse deiner Website ein.');
+    if (!fd.get('agb')) return err('Bitte stimme den Nutzungsbedingungen zu.');
+    S.website = website; save();
+    btn.disabled = true; const label = btn.innerHTML; btn.textContent = 'Bezahlseite wird geöffnet …';
     try {
-      const res = await fetch(FORM_URL, { method: 'POST', body: fd, headers: { Accept: 'application/json' } });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      status.textContent = 'Geschafft! Wir haben deinen Bot bekommen und melden uns innerhalb eines Werktags.';
-      status.className = 'form-status ok';
-      form.querySelectorAll('input').forEach(i => { if (i.name !== '_gotcha') i.value = ''; });
-    } catch (err) {
-      status.textContent = 'Das hat leider nicht geklappt. Schreib uns gern per WhatsApp: +49 176 70726250';
-      status.className = 'form-status err';
-    } finally {
-      btn.disabled = false; btn.firstChild.textContent = 'Bot aktivieren ';
-    }
+      const res = await fetch(API_BASE + '/checkout', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, website, plan, agb: true, website2: fd.get('website2') || '', config: draftConfig() })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.url) { location.href = data.url; return; }
+      if (data.fallback) { await sendFallback(email, website, plan); form.hidden = true; $('#sentMail').textContent = email; $('#sentBox').hidden = false; return; }
+      throw new Error(data.error || 'Das hat leider nicht geklappt. Bitte versuch es noch einmal.');
+    } catch (ex) {
+      err(ex.name === 'TypeError' ? 'Der Server wacht gerade auf. Bitte in 30 Sekunden noch einmal klicken.' : ex.message);
+    } finally { btn.disabled = false; btn.innerHTML = label; }
+  }
+
+  // Solange der Online-Kauf noch nicht freigeschaltet ist: Bestellung per E-Mail an Botkraft
+  async function sendFallback(email, website, plan) {
+    const c = draftConfig();
+    const body = new FormData();
+    body.append('_subject', `Bot-Bestellung: ${c.name} (${plan})`);
+    body.append('email', email); body.append('website', website); body.append('paket', plan);
+    body.append('betrieb', c.name); body.append('branche', c.branche || ''); body.append('telefon', c.telefon || '');
+    body.append('bot_einstellungen', JSON.stringify(c, null, 2));
+    const res = await fetch(FALLBACK_FORM, { method: 'POST', body, headers: { Accept: 'application/json' } });
+    if (!res.ok) throw new Error('Senden fehlgeschlagen. Schreib uns gern per WhatsApp: +49 176 70726250');
   }
 
   // --------------------------------------------------------------- Start
+  let abgebrochen = false;
+  try { abgebrochen = new URLSearchParams(location.search).get('kauf') === 'abbruch'; if (abgebrochen && S.branche) S.step = STEPS.indexOf('fertig'); } catch (e) {}
   if (!S.branche) S.step = 0;
   try {
     const pre = new URLSearchParams(location.search).get('branche');
