@@ -442,6 +442,8 @@ Dies ist eine Vorschau: Frage nie nach echten Kontaktdaten. Wenn ein Termin vere
   try {
     const pre = new URLSearchParams(location.search).get('branche');
     if (pre && TEMPLATES[pre]) { applyTemplate(pre); S.step = 1; lastStep = 1; save(); }
+    const web = new URLSearchParams(location.search).get('website');
+    if (web && /^[\w.-]+\.[a-z]{2,}$/i.test(web)) { S.website = web; S.step = 0; lastStep = 0; }
   } catch (e) {}
   renderStep(); renderPreview();
 
