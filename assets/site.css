@@ -494,3 +494,16 @@ html, body { overflow-x: clip; }
 .plan-badge { position: absolute; top: -10px; right: 12px; background: var(--grad); color: #03110d; font-size: .7rem; font-weight: 900; padding: 3px 9px; border-radius: 999px; }
 .pay-note { font-size: .82rem; color: var(--muted); text-align: center; }
 @media (max-width: 680px) { .plans { grid-template-columns: 1fr; } .import-row { flex-direction: column; } }
+
+/* Referenz */
+.ref-card { display: grid; grid-template-columns: 1.1fr .9fr; gap: 50px; align-items: center; padding: 50px; border-radius: 32px; border: 1px solid rgba(58, 86, 245, .35);
+  background: radial-gradient(circle at 85% 20%, rgba(58, 86, 245, .18), transparent 55%), radial-gradient(circle at 10% 100%, rgba(45, 212, 191, .12), transparent 55%), var(--card); }
+.ref-card h3 { font-size: clamp(1.8rem, 3.4vw, 2.6rem); font-weight: 900; margin-bottom: 14px; }
+.ref-card p { color: #c3ccd6; font-size: 1.08rem; }
+.ref-card .device { margin: 0 auto; }
+.ref-card .device-frame { transform: none; }
+.ref-card .screen { height: 470px; }
+.ref-pill { display: block; margin-top: 14px; font-size: .9rem; font-weight: 700; color: #a5b4fc; }
+.ref-pill a { color: #c7d2fe; }
+@media (max-width: 1080px) { .ref-card { grid-template-columns: 1fr; padding: 30px 22px; } }
+.ref-card .s-head { color: #fff; }
