@@ -583,6 +583,36 @@ ${RULES}`
     persist();
     input.value = '';
 
+    // Kleine Ueberraschung, nur auf botkraft24.de und nur bei genau diesem Satz
+    if (/^(www\.)?botkraft24\.de$|^localhost$/.test(location.hostname) && !CONFIG.draft && /^marwe\s+jannn[!.\s]*$/i.test(content)) {
+      setSending(true);
+      const hideHeart = showTyping();
+      setTimeout(() => {
+        hideHeart();
+        const msg = 'Oh, schau mal, wer da ist! 💛\n\n**Willkommen, Spezialgast!** Du bist offiziell die Beste, die Tollste und die Schönste, die je mit mir gechattet hat. Tamim ist ein echter Glückspilz, und ich bin nur ein Bot, aber selbst ich weiß das.\n\nDieser Chat gehört heute ganz dir. 🥰';
+        state.history.push({ role: 'assistant', content: msg, ts: Date.now() });
+        addBubble('assistant', msg, Date.now(), 'bk-special');
+        persist();
+        setSending(false);
+        try {
+          if (!document.getElementById('bk-heart-style')) {
+            const st = document.createElement('style'); st.id = 'bk-heart-style';
+            st.textContent = '.bk-heart{position:fixed;bottom:-40px;z-index:2147483000;pointer-events:none;animation:bkHeart 3.6s ease-in forwards}@keyframes bkHeart{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1}100%{transform:translateY(-105vh) scale(1.3) rotate(25deg);opacity:0}}.bk-special .bk-bubble{background:linear-gradient(135deg,#ffe4ef,#fff1f6)!important;color:#7a1037!important;border:1px solid #fbcfe0}';
+            document.head.appendChild(st);
+          }
+          const hearts = ['💖', '💛', '💕', '🥰', '✨', '💗'];
+          for (let i = 0; i < 28; i++) {
+            const h = document.createElement('span');
+            h.className = 'bk-heart'; h.textContent = hearts[i % hearts.length];
+            h.style.left = (Math.random() * 96) + 'vw'; h.style.fontSize = (18 + Math.random() * 22) + 'px';
+            h.style.animationDelay = (Math.random() * 1.4) + 's';
+            document.body.appendChild(h); setTimeout(() => h.remove(), 5200);
+          }
+        } catch (e) {}
+      }, 1100);
+      return;
+    }
+
     setSending(true);
     wakeServer();
     const hideTyping = showTyping();
