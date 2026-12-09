@@ -22,6 +22,7 @@
   const DATA_BOT = (SCRIPT && SCRIPT.dataset && SCRIPT.dataset.bot) || (window.BOTKRAFT_CONFIG && window.BOTKRAFT_CONFIG.bot) || null;
   const DATA_API = ((SCRIPT && SCRIPT.dataset && SCRIPT.dataset.api) || 'https://tamim-chatbot-proxy-1.onrender.com').replace(/\/$/, '');
   const DATA_POSITION = SCRIPT && SCRIPT.dataset ? SCRIPT.dataset.position : null;
+  const DATA_DEMO = (SCRIPT && SCRIPT.dataset && SCRIPT.dataset.demo) || null;
 
   function boot(userConfig) {
   // ---------------------------------------------------------------------------
@@ -591,7 +592,9 @@ ${RULES}`
     const persona = PERSONAS[state.persona];
     const recent = state.history.slice(-CONFIG.maxHistory).map(({ role, content: msg }) => ({ role, content: msg }));
     // Mit Bot-ID liegt das Wissen sicher auf dem Server; sonst (Demo-Modus) schicken wir die Anweisungen mit.
-    const payload = CONFIG.botId
+    const payload = CONFIG.draft
+      ? { draft: CONFIG.draft, messages: recent }
+      : CONFIG.botId
       ? { bot: CONFIG.botId, messages: recent }
       : { messages: [{ role: 'system', content: persona.prompt.trim() }, ...recent], persona: state.persona };
 
@@ -692,7 +695,31 @@ ${RULES}`
   // ---------------------------------------------------------------------------
   // Start: mit data-bot="kunden-id" laedt der Bot seine Einstellungen vom Server
   // ---------------------------------------------------------------------------
-  if (DATA_BOT) {
+  if (DATA_DEMO && !DATA_BOT) {
+    // Persoenliche Demo: Entwurf liegt als JSON auf botkraft24.de, Server laeuft im Testmodus
+    fetch(`${DATA_API}/`, { method: 'GET', mode: 'no-cors', cache: 'no-store' }).catch(() => {});
+    let SCRIPT_BASE = 'https://botkraft24.de';
+    try { if (SCRIPT && SCRIPT.src) SCRIPT_BASE = new URL(SCRIPT.src).origin; } catch (e) {}
+    fetch(`${SCRIPT_BASE}/demos/${encodeURIComponent(DATA_DEMO)}.json`).then(r => r.json()).then(d => {
+      const pub = d.pub || {};
+      const sub = pub.subtitle || 'Antwortet sofort – rund um die Uhr';
+      boot({
+        draft: d.draft,
+        proxyUrl: `${DATA_API}/chat`,
+        wakeUrl: `${DATA_API}/`,
+        title: pub.title || 'Assistent',
+        subtitle: sub,
+        launcherText: pub.launcherText || 'Fragen? Wir antworten sofort.',
+        colors: pub.colors || {},
+        hideCta: true,
+        position: DATA_POSITION || 'right',
+        startPersona: 'kunde',
+        storageKey: `bk_demo_${DATA_DEMO}`,
+        personas: { kunde: { label: pub.title || 'Assistent', sub, greeting: pub.greeting || 'Hallo! Wie kann ich helfen?',
+          quickReplies: Array.isArray(pub.quickReplies) ? pub.quickReplies : [], prompt: '' } }
+      });
+    }).catch(err => console.warn('[Botkraft] Demo konnte nicht geladen werden:', err));
+  } else if (DATA_BOT) {
     // Server sofort wecken, damit die erste Antwort schneller kommt
     fetch(`${DATA_API}/`, { method: 'GET', mode: 'no-cors', cache: 'no-store' }).catch(() => {});
     // Einstellungen: zuerst die statische Kopie auf botkraft24.de (sofort da), sonst vom Server
