@@ -693,8 +693,14 @@ ${RULES}`
   // Start: mit data-bot="kunden-id" laedt der Bot seine Einstellungen vom Server
   // ---------------------------------------------------------------------------
   if (DATA_BOT) {
-    fetch(`${DATA_API}/bots/${encodeURIComponent(DATA_BOT)}`)
-      .then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+    // Server sofort wecken, damit die erste Antwort schneller kommt
+    fetch(`${DATA_API}/`, { method: 'GET', mode: 'no-cors', cache: 'no-store' }).catch(() => {});
+    // Einstellungen: zuerst die statische Kopie auf botkraft24.de (sofort da), sonst vom Server
+    let SCRIPT_BASE = 'https://botkraft24.de';
+    try { if (SCRIPT && SCRIPT.src) SCRIPT_BASE = new URL(SCRIPT.src).origin; } catch (e) {}
+    const getJson = url => fetch(url).then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); });
+    getJson(`${SCRIPT_BASE}/bots/${encodeURIComponent(DATA_BOT)}.json`)
+      .catch(() => getJson(`${DATA_API}/bots/${encodeURIComponent(DATA_BOT)}`))
       .then(pub => {
         const sub = pub.subtitle || 'Antwortet sofort – rund um die Uhr';
         boot({
